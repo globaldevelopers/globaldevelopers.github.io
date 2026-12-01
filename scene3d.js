@@ -1273,33 +1273,38 @@ const THEMES = {
     dark: { rimA: 0x8b5cf6, rimB: 0xc084fc, key: 2.0, env: 0.8 }
 };
 
-export function createScene({ canvas, reducedMotion = false }) {
+// Each stage gets its own transparent canvas that bleeds past the stage edges so models can "pop out".
+// Keep in sync with .stage-canvas in style.css (left/top offsets and width/height).
+const BLEED_X = 0.14;
+const BLEED_Y = 0.2;
+
+function createStage(el, build, { reducedMotion, pixelRatio, state, index }) {
+    const canvas = document.createElement("canvas");
+    canvas.className = "stage-canvas";
+    canvas.setAttribute("aria-hidden", "true");
+    el.appendChild(canvas);
+
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
     renderer.setClearColor(0x000000, 0);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+    renderer.setPixelRatio(pixelRatio);
 
     const scene = new THREE.Scene();
     const pmrem = new THREE.PMREMGenerator(renderer);
     scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     pmrem.dispose();
 
-    const FOV = 32;
-    const CAM_Z = 20;
-    const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 100);
-    camera.position.set(0, 0, CAM_Z);
-
+    const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
+    camera.position.set(0, 0, 20);
     const key = new THREE.DirectionalLight(0xffffff, 2.4);
     key.position.set(4, 7, 9);
     const rimA = new THREE.DirectionalLight(0x3949ab, 3.2);
     rimA.position.set(-9, 3, -5);
     const rimB = new THREE.DirectionalLight(0xff2d95, 2.6);
     rimB.position.set(9, -2, -4);
-    const fill = new THREE.HemisphereLight(0xdfe6ff, 0x1a1030, 0.5);
-    scene.add(key, rimA, rimB, fill);
+    scene.add(key, rimA, rimB, new THREE.HemisphereLight(0xdfe6ff, 0x1a1030, 0.5));
 
-    const state = { reducedMotion, velocity: 0 };
     const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     const texture = (source) => {
         const tex = new THREE.CanvasTexture(source);
@@ -1308,142 +1313,133 @@ export function createScene({ canvas, reducedMotion = false }) {
         return tex;
     };
 
+    const model = build({ texture, state });
+    const holder = new THREE.Group();
+    holder.add(model.object);
+    const sphere = new THREE.Box3().setFromObject(model.object).getBoundingSphere(new THREE.Sphere());
+    model.object.position.sub(sphere.center);
+    holder.scale.setScalar(1 / (model.radius || sphere.radius));
+    const pivot = new THREE.Group();
+    pivot.add(holder);
+    const root = new THREE.Group();
+    root.add(pivot);
+    scene.add(root);
+
+    const item = {
+        el, canvas, renderer, scene, camera, model, root, pivot,
+        lights: { key, rimA, rimB },
+        hero: el.dataset.progress === "hero",
+        docTop: 0, sectionTop: 0, stageW: 0, stageH: 0, worldPerPx: 0,
+        p: null, pop: 0, lastPop: -1,
+        introStart: -1,
+        visible: false, phase: index * 1.7
+    };
+
+    new ResizeObserver(([entry]) => {
+        const { width, height } = entry.contentRect;
+        if (!width || !height) return;
+        renderer.setSize(width, height, false);
+        camera.aspect = width / height;
+        camera.updateProjectionMatrix();
+        item.worldPerPx = (2 * Math.tan(THREE.MathUtils.degToRad(16)) * 20) / height;
+        item.stageW = width / (1 + 2 * BLEED_X);
+        item.stageH = height / (1 + 2 * BLEED_Y);
+    }).observe(canvas);
+
+    new IntersectionObserver(([entry]) => { item.visible = entry.isIntersecting; }, { rootMargin: "20% 0px" }).observe(el);
+    return item;
+}
+
+export function createScene({ reducedMotion = false } = {}) {
+    const coarsePointer = window.matchMedia("(pointer: coarse)").matches;
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, coarsePointer ? 1.5 : 1.75);
+    const state = { reducedMotion, velocity: 0 };
+
     const items = [];
-    document.querySelectorAll(".stage[data-model]").forEach((el, i) => {
+    document.querySelectorAll(".stage[data-model]").forEach((el, index) => {
         const build = BUILDERS[el.dataset.model];
-        if (!build) return;
-        const model = build({ texture, state });
-
-        const holder = new THREE.Group();
-        holder.add(model.object);
-        const sphere = new THREE.Box3().setFromObject(model.object).getBoundingSphere(new THREE.Sphere());
-        model.object.position.sub(sphere.center);
-        holder.scale.setScalar(1 / (model.radius || sphere.radius));
-
-        const pivot = new THREE.Group();
-        pivot.add(holder);
-        const root = new THREE.Group();
-        root.add(pivot);
-        root.visible = false;
-        scene.add(root);
-
-        items.push({
-            el,
-            model,
-            root,
-            pivot,
-            hero: el.dataset.progress === "hero",
-            rect: { left: 0, top: 0, width: 0, height: 0 },
-            p: el.dataset.progress === "hero" ? 0 : null,
-            intro: reducedMotion ? 1 : 0,
-            introStart: -1,
-            phase: i * 1.7
-        });
+        if (build) items.push(createStage(el, build, { reducedMotion, pixelRatio, state, index }));
     });
 
-    let width = 0;
-    let height = 0;
-    let unitsPerPx = 1;
-
     const measure = () => {
-        const sx = window.scrollX;
         const sy = window.scrollY;
         items.forEach((item) => {
-            const r = item.el.getBoundingClientRect();
-            item.rect = { left: r.left + sx, top: r.top + sy, width: r.width, height: r.height };
+            item.docTop = item.el.getBoundingClientRect().top + sy;
             const section = item.el.closest("section");
             item.sectionTop = section ? section.getBoundingClientRect().top + sy : 0;
         });
     };
 
-    const resize = () => {
-        width = canvas.clientWidth;
-        height = canvas.clientHeight;
-        renderer.setSize(width, height, false);
-        camera.aspect = width / Math.max(1, height);
-        camera.updateProjectionMatrix();
-        unitsPerPx = (2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2)) * CAM_Z) / Math.max(1, height);
-    };
-
     const applyTheme = () => {
         const theme = THEMES[document.body.getAttribute("data-theme") === "dark" ? "dark" : "light"];
-        rimA.color.set(theme.rimA);
-        rimB.color.set(theme.rimB);
-        key.intensity = theme.key;
-        scene.environmentIntensity = theme.env;
+        items.forEach(({ lights, scene }) => {
+            lights.rimA.color.set(theme.rimA);
+            lights.rimB.color.set(theme.rimB);
+            lights.key.intensity = theme.key;
+            scene.environmentIntensity = theme.env;
+        });
     };
     applyTheme();
     new MutationObserver(applyTheme).observe(document.body, { attributes: true, attributeFilter: ["data-theme"] });
 
-    resize();
     measure();
-    const resizeObserver = new ResizeObserver(() => measure());
-    resizeObserver.observe(document.body);
-    window.addEventListener("resize", () => { resize(); measure(); });
+    new ResizeObserver(measure).observe(document.body);
     window.addEventListener("load", measure);
 
     const pointer = { x: 0, y: 0 };
-    let renderedEmpty = false;
 
     return {
         measure,
         update(time, dt, input) {
-            if (canvas.clientWidth !== width || canvas.clientHeight !== height) {
-                resize();
-                measure();
-            }
-
             state.velocity = input.velocity;
             const t = reducedMotion ? 0 : time;
+            const viewH = window.innerHeight;
             pointer.x = damp(pointer.x, reducedMotion ? 0 : input.pointer.x, 4, dt);
             pointer.y = damp(pointer.y, reducedMotion ? 0 : input.pointer.y, 4, dt);
 
-            let anyVisible = false;
             for (const item of items) {
-                const { rect } = item;
-                const top = rect.top - input.scrollY;
-                const left = rect.left - window.scrollX;
-                const margin = height * 0.25;
-                const visible = rect.width > 0 && top + rect.height > -margin && top < height + margin;
-                item.root.visible = visible;
+                if (!item.worldPerPx) continue;
+                const top = item.docTop - input.scrollY;
+                const h = item.stageH;
 
+                // Scroll progress drives the model's own animation (damped, so touch scrolling stays smooth).
                 const target = item.hero
-                    ? clamp((input.scrollY - item.sectionTop) / (height * 0.9))
-                    : clamp((height - top) / (height + rect.height));
+                    ? clamp((input.scrollY - item.sectionTop) / (viewH * 0.9))
+                    : clamp((viewH - top) / (viewH + h));
                 if (item.p === null || reducedMotion) item.p = reducedMotion ? (item.hero ? 0 : 0.5) : target;
                 item.p = damp(item.p, target, 5, dt);
 
-                if (!visible) continue;
-                anyVisible = true;
+                // "Pop": the model grows and moves toward the viewer as its stage reaches the middle of the screen.
+                const offset = (top + h / 2 - viewH / 2) / viewH;
+                item.pop = damp(item.pop, reducedMotion ? 0 : 1 - smooth(0, 0.6, Math.abs(offset)), 6, dt);
+                if (Math.abs(item.pop - item.lastPop) > 0.004) {
+                    item.lastPop = item.pop;
+                    item.el.style.setProperty("--pop", item.pop.toFixed(3));
+                }
 
-                if (item.introStart < 0) item.introStart = time;
-                if (!reducedMotion) item.intro = easeOutCubic(clamp((time - item.introStart) / 1.6));
+                if (!item.visible) continue;
 
-                const size = Math.min(rect.width, rect.height) * unitsPerPx;
-                const { fitBox } = item.model;
+                // Springy entrance the first time the stage scrolls into view.
+                if (item.introStart < 0 && top < viewH * 0.92) item.introStart = time;
+                const introT = reducedMotion ? 1 : item.introStart < 0 ? 0 : clamp((time - item.introStart) / 1.2);
+                const introScale = lerp(0.4, 1, easeOutBack(introT));
+                const introMove = easeOutCubic(introT);
+
+                const { fitBox, fit } = item.model;
+                const wpp = item.worldPerPx;
                 const baseScale = fitBox
-                    ? Math.min(rect.width * fitBox[0], rect.height * fitBox[1]) * unitsPerPx
-                    : (size / 2) * item.model.fit;
-                const scale = baseScale * lerp(0.55, 1, item.intro);
-                const bob = Math.sin(t * 1.1 + item.phase) * 0.03 * size;
-                item.root.position.set(
-                    (left + rect.width / 2 - width / 2) * unitsPerPx,
-                    -(top + rect.height / 2 - height / 2) * unitsPerPx + bob,
-                    0
-                );
-                item.root.scale.setScalar(scale);
-                item.root.rotation.set(pointer.y * 0.18, pointer.x * 0.28, 0);
+                    ? Math.min(item.stageW * fitBox[0], item.stageH * fitBox[1]) * wpp
+                    : (Math.min(item.stageW, item.stageH) / 2) * fit * wpp;
+                const size = Math.min(item.stageW, item.stageH) * wpp;
+
+                item.root.scale.setScalar(baseScale * introScale * (1 + 0.08 * item.pop));
+                item.root.position.set(0, Math.sin(t * 1.1 + item.phase) * 0.025 * size, lerp(-4, 0, introMove) + item.pop * 1.2);
+                item.root.rotation.set(pointer.y * 0.18 - item.pop * 0.05, pointer.x * 0.28, 0);
 
                 item.model.update(item.pivot, item.p, t, dt);
-                item.pivot.rotation.y += (1 - item.intro) * -1.8;
-            }
+                item.pivot.rotation.y += (1 - introMove) * -1.6;
 
-            if (anyVisible) {
-                renderer.render(scene, camera);
-                renderedEmpty = false;
-            } else if (!renderedEmpty) {
-                renderer.clear();
-                renderedEmpty = true;
+                item.renderer.render(item.scene, item.camera);
             }
         }
     };

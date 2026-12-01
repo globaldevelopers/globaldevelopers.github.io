@@ -90,11 +90,10 @@ new ResizeObserver(measureTilt).observe(document.body);
 window.addEventListener("load", measureTilt);
 
 let scene = null;
-const canvas = document.getElementById("scene3d");
-if (canvas) {
+if (document.querySelector(".stage[data-model]")) {
     import("./scene3d.js")
         .then(({ createScene }) => {
-            scene = createScene({ canvas, reducedMotion });
+            scene = createScene({ reducedMotion });
             root.classList.add("scene-ready");
         })
         .catch((error) => {

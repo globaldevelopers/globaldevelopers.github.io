@@ -1073,19 +1073,26 @@ footer,
     }
 }
 
-/* 3D SCENE */
-.scene-canvas {
-    position: fixed;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    z-index: 5;
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity 1.2s ease;
+/* 3D SCENE: each .stage gets its own canvas (created in scene3d.js) that bleeds past the stage so models can pop out.
+   Bleed must match BLEED_X / BLEED_Y in scene3d.js. */
+main {
+    overflow-x: hidden;
+    overflow-x: clip;
 }
 
-.scene-ready .scene-canvas {
+.stage-canvas {
+    position: absolute;
+    left: -14%;
+    top: -20%;
+    width: 128%;
+    height: 140%;
+    z-index: 2;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.8s ease;
+}
+
+.scene-ready .stage-canvas {
     opacity: 1;
 }
 
@@ -1137,6 +1144,8 @@ footer,
         border-radius: 50%;
         background: radial-gradient(ellipse at center, rgba(40, 53, 147, 0.3) 0%, rgba(255, 45, 149, 0.14) 45%, transparent 72%);
         filter: blur(14px);
+        opacity: calc(0.6 + var(--pop, 0) * 0.4);
+        transform: scale(calc(0.9 + var(--pop, 0) * 0.2));
         pointer-events: none;
     }
 
