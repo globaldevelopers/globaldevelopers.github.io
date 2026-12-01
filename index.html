@@ -31,6 +31,16 @@
 
     <link rel="stylesheet" type="text/css" href="style.css">
 
+    <script type="importmap">
+        {
+          "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
+            "lenis": "https://cdn.jsdelivr.net/npm/lenis@1.3.29/dist/lenis.mjs"
+          }
+        }
+    </script>
+
     <!-- Structured Data for SEO -->
     <script type="application/ld+json">
         {
@@ -97,7 +107,7 @@
 <body data-theme="light">
     <nav id="navbar" class="navbar">
         <div class="nav-inner">
-            <a class="brand" href="#home" aria-label="Innovara Consulting home">
+            <a class="brand" href="#" aria-label="Innovara Consulting home">
                 <img class="brand-logo" src="logo.png" alt="Innovara Consulting logo">
 
                 <span class="brand-mark" aria-hidden="true"></span>
@@ -129,6 +139,7 @@
 
     <main>
         <section id="home" class="hero">
+            <div class="hero-grid" aria-hidden="true"></div>
             <div class="hero-inner">
                 <div class="hero-copy fade-up">
                     <div class="eyebrow">
@@ -152,35 +163,52 @@
                     </div>
                 </div>
 
-                <aside class="hero-card fade-up">
-                    <h2>Professional delivery, clear outcomes.</h2>
-                    <p>
-                        A structured consulting approach focused on measurable impact,
-                        high-quality engineering, and long-term operational confidence.
-                    </p>
+                <div class="hero-visual">
+                    <!--<figure class="showreel fade-up" data-tilt="panel">-->
+                        <!--<div class="showreel-bar" aria-hidden="true">
+                            <span></span><span></span><span></span>
+                            <strong>Software Solutions Workflow</strong>
+                        </div>-->
+                        <video class="showreel-video" muted loop playsinline preload="metadata"
+                               data-theme-src="media/workflow-hub" data-alpha-src="media/workflow-hub-alpha" width="1200" height="900"
+                               aria-label="Software Solutions Workflow animation: calendar, app, email, Teams, Slack, Visual Studio and pen-and-paper icons hop between pedestals connected to the Innovara hub">
+                        </video>
+                    <!--</figure>-->
+                </div>
+            </div>
+
+            <div class="hero-strip">
+                <aside class="hero-card fade-up" data-tilt="panel">
+                    <div class="hero-card-copy">
+                        <h2>Professional delivery, clear outcomes.</h2>
+                        <p>
+                            A structured consulting approach focused on measurable impact,
+                            high-quality engineering, and long-term operational confidence.
+                        </p>
+                    </div>
 
                     <div class="metrics">
-                        <div class="metric">
+                        <div class="metric" data-tilt data-tilt-hover>
                             <strong>Global</strong>
                             <span>24/7 support</span>
                         </div>
-                        <div class="metric">
+                        <div class="metric" data-tilt data-tilt-hover>
                             <strong>Agile</strong>
                             <span>Flexible delivery</span>
                         </div>
-                        <div class="metric">
+                        <div class="metric" data-tilt data-tilt-hover>
                             <strong>Secure</strong>
                             <span>Built-in quality</span>
                         </div>
-                        <div class="metric">
+                        <div class="metric" data-tilt data-tilt-hover>
                             <strong>Scalable</strong>
                             <span>Growth-ready systems</span>
                         </div>
-                        <div class="metric">
+                        <div class="metric" data-tilt data-tilt-hover>
                             <strong>Flexible Terms</strong>
                             <span>Contract & permanent</span>
                         </div>
-                        <div class="metric">
+                        <div class="metric" data-tilt data-tilt-hover>
                             <strong>Fast Onboarding</strong>
                             <span>Quick deployment</span>
                         </div>
@@ -191,35 +219,41 @@
 
         <section id="services" class="section">
             <div class="section-inner">
-                <div class="section-heading fade-up">
-                    <div class="section-kicker">Services</div>
-                    <h2>End-to-end technology services for digital growth.</h2>
-                    <p>
-                        From strategy and architecture to delivery and support, services are designed
-                        to help teams move faster with confidence.
-                    </p>
+                <div class="services-top">
+                    <div class="section-heading fade-up">
+                        <div class="section-kicker">Services</div>
+                        <h2>End-to-end technology services for digital growth.</h2>
+                        <p>
+                            From strategy and architecture to delivery and support, services are designed
+                            to help teams move faster with confidence.
+                        </p>
+                    </div>
+
+                    <div class="stage stage-laptop" data-model="laptop" aria-hidden="true">
+                        <span class="stage-floor"></span>
+                    </div>
                 </div>
 
                 <div class="grid">
-                    <article class="card fade-up">
+                    <article class="card fade-up" data-tilt data-tilt-hover>
                         <div class="icon">01</div>
                         <h3>Custom Software</h3>
                         <p>Web, mobile, API, and enterprise-grade applications built for performance and maintainability.</p>
                     </article>
 
-                    <article class="card fade-up">
+                    <article class="card fade-up" data-tilt data-tilt-hover>
                         <div class="icon">02</div>
                         <h3>Offshore Development</h3>
                         <p>Dedicated engineering capability globally to extend delivery capacity and reduce execution risk.</p>
                     </article>
 
-                    <article class="card fade-up">
+                    <article class="card fade-up" data-tilt data-tilt-hover>
                         <div class="icon">03</div>
                         <h3>Cloud & DevOps</h3>
                         <p>Cloud migration, automation, CI/CD, infrastructure modernization, and operational readiness.</p>
                     </article>
 
-                    <article class="card fade-up">
+                    <article class="card fade-up" data-tilt data-tilt-hover>
                         <div class="icon">04</div>
                         <h3>AI & Automation</h3>
                         <p>Practical AI, workflow automation, data-driven products, and intelligent business enablement.</p>
@@ -229,8 +263,12 @@
         </section>
 
         <section id="solutions" class="section solutions">
-            <div class="section-inner">
-                <div class="solution-panel fade-up">
+            <div class="section-inner solutions-layout">
+                <div class="stage stage-phone" data-model="phone" aria-hidden="true">
+                    <span class="stage-floor"></span>
+                </div>
+
+                <div class="solution-panel fade-up" data-tilt="panel">
                     <div class="section-heading" style="margin-bottom:0;">
                         <div class="section-kicker">Solutions</div>
                         <h2>Reliable solutions aligned to business outcomes.</h2>
@@ -241,22 +279,22 @@
                     </div>
 
                     <div class="solution-list">
-                        <div class="solution-item">
+                        <div class="solution-item" data-tilt data-tilt-hover>
                             <strong>FinTech Platforms</strong>
                             <span>Secure, compliant, and resilient financial technology systems.</span>
                         </div>
 
-                        <div class="solution-item">
+                        <div class="solution-item" data-tilt data-tilt-hover>
                             <strong>Business Portals</strong>
                             <span>Customer, partner, and employee portals that improve engagement and efficiency.</span>
                         </div>
 
-                        <div class="solution-item">
+                        <div class="solution-item" data-tilt data-tilt-hover>
                             <strong>Data & Integration</strong>
                             <span>Connected systems, APIs, reporting layers, and integration workflows.</span>
                         </div>
 
-                        <div class="solution-item">
+                        <div class="solution-item" data-tilt data-tilt-hover>
                             <strong>Modernization</strong>
                             <span>Upgrade legacy systems into maintainable, cloud-ready platforms.</span>
                         </div>
@@ -268,12 +306,18 @@
         <section id="about" class="section">
             <div class="section-inner">
                 <div class="about-content">
-                    <div class="about-box fade-up">
-                        <h3>Built on experience, delivered with clarity.</h3>
-                        <p>
-                            A consulting partner focused on seamless execution, practical expertise,
-                            and dependable technology delivery.
-                        </p>
+                    <div class="about-visual">
+                        <div class="stage stage-engine" data-model="engine" aria-hidden="true">
+                            <span class="stage-floor"></span>
+                        </div>
+
+                        <div class="about-box fade-up" data-tilt="panel" data-tilt-hover>
+                            <h3>Built on experience, delivered with clarity.</h3>
+                            <p>
+                                A consulting partner focused on seamless execution, practical expertise,
+                                and dependable technology delivery.
+                            </p>
+                        </div>
                     </div>
 
                     <div class="about-text fade-up">
@@ -296,7 +340,7 @@
 
         <section id="contact" class="section contact">
             <div class="section-inner">
-                <div class="contact-panel fade-up">
+                <div class="contact-panel fade-up" data-tilt="panel">
                     <div>
                         <div class="section-kicker">Contact</div>
                         <h2>Let’s build something exceptional.</h2>
@@ -344,7 +388,10 @@
         </div>
     </footer>
 
+    <canvas id="scene3d" class="scene-canvas" aria-hidden="true"></canvas>
+
     <script src="script.js"></script>
+    <script type="module" src="motion.js"></script>
 </body>
 
 </html>
